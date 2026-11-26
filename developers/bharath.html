@@ -5,15 +5,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#ffffff">
     <script>
         // Apply the saved/system theme before paint to avoid a flash of the wrong theme.
+        //   data-style = classic | minimal | showcase   (visual theme)
+        //   data-theme = light | dark                   (variant of that theme)
+        // Falls back to the main breysonlabs.in choice (same origin) on first visit,
+        // then to the default: Showcase, light.
         (() => {
+            const root = document.documentElement;
             try {
-                const saved = localStorage.getItem('bharath-theme');
-                const theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-                document.documentElement.dataset.theme = theme;
+                const site = localStorage.getItem('breyson_theme');
+                let style = localStorage.getItem('bharath-style');
+                const legacyMode = localStorage.getItem('bharath-theme');
+                if (!['classic', 'minimal', 'showcase'].includes(style)) {
+                    // A light/dark choice saved by the old toggle (before styles existed) meant Classic
+                    if (legacyMode === 'light' || legacyMode === 'dark') style = 'classic';
+                    else if (['classic', 'minimal', 'showcase'].includes(site)) style = site;
+                    else if (site === 'light' || site === 'dark') style = 'classic'; // legacy site value
+                    else style = 'showcase';
+                }
+                let mode = localStorage.getItem('bharath-theme');
+                if (mode !== 'light' && mode !== 'dark') {
+                    const siteMode = localStorage.getItem('breyson_mode');
+                    if (siteMode === 'light' || siteMode === 'dark') mode = siteMode;
+                    else if (site === 'light' || site === 'dark') mode = site;
+                    else mode = 'light';
+                }
+                root.dataset.style = style;
+                root.dataset.theme = mode;
             } catch (_) {
-                document.documentElement.dataset.theme = 'dark';
+                root.dataset.style = 'showcase';
+                root.dataset.theme = 'light';
             }
         })();
     </script>
@@ -25,7 +48,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400..700&family=Instrument+Serif:ital@1&display=swap"
         rel="stylesheet">
 
     <!-- Icons -->
@@ -1241,6 +1264,936 @@
             }
         }
 
+        /* =====================================================
+           THEME PICKER (all styles)
+        ===================================================== */
+        .theme-picker {
+            position: relative;
+        }
+
+        .theme-toggle.theme-trigger {
+            width: auto;
+            padding: 0 12px;
+            gap: 6px;
+        }
+
+        .theme-toggle.theme-trigger:hover {
+            transform: none;
+        }
+
+        .theme-trigger-mode {
+            font-size: 0.72rem;
+            opacity: 0.75;
+        }
+
+        .theme-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            min-width: 210px;
+            padding: 6px;
+            display: grid;
+            gap: 2px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            z-index: 1100;
+            animation: themeMenuIn 0.14s ease-out;
+        }
+
+        .theme-menu[hidden] {
+            display: none;
+        }
+
+        html[data-theme="light"] .theme-menu {
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+        }
+
+        @keyframes themeMenuIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .theme-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .theme-option {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border: none;
+            background: transparent;
+            border-radius: var(--radius-sm);
+            color: var(--text-sec);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .theme-option i {
+            width: 16px;
+            text-align: center;
+        }
+
+        .theme-option:hover,
+        .theme-option:focus-visible {
+            background: var(--surface-soft);
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .theme-option[aria-checked="true"] {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .theme-mode {
+            display: inline-flex;
+            gap: 2px;
+            padding: 2px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+
+        .theme-mode-btn {
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .theme-mode-btn:hover,
+        .theme-mode-btn:focus-visible {
+            color: var(--text-main);
+            background: var(--surface-soft);
+            outline: none;
+        }
+
+        .theme-mode-btn[aria-checked="true"] {
+            background: var(--text-main);
+            color: var(--bg-primary);
+        }
+
+        /* =====================================================
+           MINIMAL STYLE  —  html[data-style="minimal"]
+           Neutral, typographic, flat. One restrained green accent.
+        ===================================================== */
+        html[data-style="minimal"] {
+            color-scheme: light;
+            --bg-primary: #fafafa;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #ffffff;
+            --surface-soft: #f4f4f5;
+            --text-main: #18181b;
+            --text-sec: #52525b;
+            --text-muted: #71717a;
+            --border-subtle: #e4e4e7;
+            --border-active: #d4d4d8;
+            --accent-green: #18181b;
+            --accent-green-glow: rgba(24, 24, 27, 0.06);
+            --accent-gradient: linear-gradient(#18181b, #18181b);
+            --nav-bg: rgba(250, 250, 250, 0.82);
+            --font-heading: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+
+            --ink: #18181b;
+            --ink-hover: #3f3f46;
+            --on-ink: #fafafa;
+            --accent: #16a34a;
+            --accent-soft: #dcfce7;
+            --dot-color: rgba(24, 24, 27, 0.12);
+            --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.04);
+            --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04), 0 4px 12px rgba(24, 24, 27, 0.06);
+        }
+
+        html[data-style="minimal"][data-theme="dark"] {
+            color-scheme: dark;
+            --bg-primary: #09090b;
+            --bg-secondary: #111113;
+            --bg-card: #111113;
+            --bg-card-hover: #141416;
+            --surface-soft: #1c1c1f;
+            --text-main: #fafafa;
+            --text-sec: #a1a1aa;
+            --text-muted: #71717a;
+            --border-subtle: #232326;
+            --border-active: #34343a;
+            --accent-green: #fafafa;
+            --accent-green-glow: rgba(250, 250, 250, 0.06);
+            --accent-gradient: linear-gradient(#fafafa, #fafafa);
+            --nav-bg: rgba(9, 9, 11, 0.8);
+            --ink: #fafafa;
+            --ink-hover: #d4d4d8;
+            --on-ink: #09090b;
+            --accent: #22c55e;
+            --accent-soft: rgba(34, 197, 94, 0.2);
+            --dot-color: rgba(250, 250, 250, 0.08);
+            --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        html[data-style="minimal"] body {
+            letter-spacing: -0.006em;
+        }
+
+        html[data-style="minimal"] ::selection {
+            background: var(--accent-soft);
+            color: var(--ink);
+        }
+
+        html[data-style="minimal"] .ambient-glow-1,
+        html[data-style="minimal"] .ambient-glow-2 {
+            display: none;
+        }
+
+        html[data-style="minimal"] .dot-grid {
+            background-image: radial-gradient(var(--dot-color) 1px, transparent 1.2px);
+            background-size: 22px 22px;
+            opacity: 1;
+            mask-image: radial-gradient(ellipse 60% 50% at 75% 20%, black 20%, transparent 75%);
+            -webkit-mask-image: radial-gradient(ellipse 60% 50% at 75% 20%, black 20%, transparent 75%);
+        }
+
+        html[data-style="minimal"] h1,
+        html[data-style="minimal"] h2,
+        html[data-style="minimal"] h3,
+        html[data-style="minimal"] h4,
+        html[data-style="minimal"] h5 {
+            font-weight: 600;
+            letter-spacing: -0.022em;
+        }
+
+        html[data-style="minimal"] :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Nav */
+        html[data-style="minimal"] .brand-logo {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        html[data-style="minimal"] .brand-logo .dot {
+            background: var(--accent);
+            box-shadow: none;
+            width: 8px;
+            height: 8px;
+        }
+
+        html[data-style="minimal"] .brand-logo .highlight {
+            color: var(--text-muted);
+        }
+
+        html[data-style="minimal"] .nav-link {
+            position: relative;
+            font-size: 0.9rem;
+        }
+
+        html[data-style="minimal"] .nav-link::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -6px;
+            height: 1.5px;
+            background: var(--accent);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        html[data-style="minimal"] .nav-link:hover::after {
+            transform: scaleX(1);
+        }
+
+        html[data-style="minimal"] .btn-shine {
+            background: var(--ink);
+            color: var(--on-ink);
+            border: 1px solid var(--ink);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-xs);
+            text-shadow: none;
+            font-weight: 500;
+            letter-spacing: 0;
+        }
+
+        html[data-style="minimal"] .btn-shine::before {
+            display: none;
+        }
+
+        html[data-style="minimal"] .btn-shine:hover {
+            background: var(--ink-hover);
+            border-color: var(--ink-hover);
+            color: var(--on-ink);
+            transform: none;
+            box-shadow: var(--shadow-xs);
+        }
+
+        html[data-style="minimal"] .theme-toggle {
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border-color: var(--border-active);
+            color: var(--text-main);
+        }
+
+        html[data-style="minimal"] .theme-toggle:hover {
+            background: var(--surface-soft);
+            color: var(--text-main);
+            border-color: var(--border-active);
+        }
+
+        /* Hero */
+        html[data-style="minimal"] .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-sec);
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+
+        html[data-style="minimal"] .badge i {
+            color: var(--accent);
+        }
+
+        html[data-style="minimal"] .hero-title {
+            letter-spacing: -0.04em;
+        }
+
+        html[data-style="minimal"] .marker,
+        html[data-style="showcase"] .marker {
+            font-family: 'Instrument Serif', ui-serif, Georgia, serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 1.22em;
+            line-height: 1;
+            color: var(--text-main);
+            -webkit-text-fill-color: currentColor;
+            background: linear-gradient(transparent 70%, var(--accent-soft) 70%, var(--accent-soft) 92%, transparent 92%);
+            -webkit-background-clip: border-box;
+            background-clip: border-box;
+            padding: 0 0.06em;
+        }
+
+        html[data-style="minimal"] .marker::after,
+        html[data-style="showcase"] .marker::after {
+            display: none;
+        }
+
+        html[data-style="minimal"] .hero-right,
+        html[data-style="minimal"] .brand-section,
+        html[data-style="minimal"] .exp-card,
+        html[data-style="minimal"] .info-card,
+        html[data-style="minimal"] .skill-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-xs);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        html[data-style="minimal"] .hero-right:hover,
+        html[data-style="minimal"] .exp-card:hover,
+        html[data-style="minimal"] .info-card:hover,
+        html[data-style="minimal"] .skill-card:hover {
+            background: var(--bg-card);
+            border-color: var(--border-active);
+            box-shadow: var(--shadow-sm);
+            transform: none;
+        }
+
+        html[data-style="minimal"] .stat-item {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+        }
+
+        html[data-style="minimal"] .stat-item:hover {
+            background: var(--surface-soft);
+            border-color: var(--border-active);
+            box-shadow: none;
+            transform: none;
+        }
+
+        html[data-style="minimal"] .stat-item h4 {
+            font-weight: 600;
+            letter-spacing: -0.03em;
+        }
+
+        html[data-style="minimal"] .stat-item h4 span {
+            background: none;
+            -webkit-text-fill-color: var(--accent);
+            color: var(--accent);
+        }
+
+        html[data-style="minimal"] .social-btn {
+            background: var(--bg-card);
+            border-color: var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-sec);
+            box-shadow: var(--shadow-xs);
+        }
+
+        html[data-style="minimal"] .social-btn:hover {
+            background: var(--surface-soft);
+            border-color: var(--border-active);
+            color: var(--text-main);
+            box-shadow: var(--shadow-xs);
+            transform: none;
+        }
+
+        /* Section labels: mono with a green square */
+        html[data-style="minimal"] .section-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+            font-weight: 400;
+            font-size: 0.75rem;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        html[data-style="minimal"] .section-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 1px;
+            background: var(--accent);
+        }
+
+        html[data-style="minimal"] .section-title {
+            letter-spacing: -0.035em;
+        }
+
+        /* Timeline */
+        html[data-style="minimal"] .timeline::before,
+        html[data-style="minimal"] .education-timeline .tl-item:not(:last-child)::before {
+            background: var(--border-active);
+            opacity: 1;
+        }
+
+        html[data-style="minimal"] .tl-dot {
+            border: 2px solid var(--text-muted);
+            box-shadow: 0 0 0 4px var(--bg-primary);
+        }
+
+        html[data-style="minimal"] .info-card .tl-dot {
+            box-shadow: 0 0 0 4px var(--bg-card);
+        }
+
+        html[data-style="minimal"] .tl-item:hover .tl-dot {
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--bg-primary);
+        }
+
+        html[data-style="minimal"] .exp-meta,
+        html[data-style="minimal"] .edu-date {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        html[data-style="minimal"] .exp-list li::before {
+            color: var(--accent);
+        }
+
+        html[data-style="minimal"] .credential-item,
+        html[data-style="minimal"] .award-item {
+            background: var(--bg-card);
+            border-color: var(--border-subtle);
+        }
+
+        html[data-style="minimal"] a.credential-item:hover,
+        html[data-style="minimal"] a.award-item:hover {
+            border-color: var(--border-active);
+            transform: none;
+        }
+
+        html[data-style="minimal"] .credential-item > i {
+            background: var(--surface-soft);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+        }
+
+        html[data-style="minimal"] .award-item i {
+            color: var(--accent);
+        }
+
+        /* =====================================================
+           SHOWCASE STYLE  —  html[data-style="showcase"]
+           Product-page look: centred, big type, soft grey tiles, pills.
+        ===================================================== */
+        html[data-style="showcase"] {
+            color-scheme: light;
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-card: #f5f5f7;
+            --bg-card-hover: #f5f5f7;
+            --surface-soft: #ffffff;
+            --text-main: #1d1d1f;
+            --text-sec: #6e6e73;
+            --text-muted: #86868b;
+            --border-subtle: #e8e8ed;
+            --border-active: #d2d2d7;
+            --accent-green: #0b8a4a;
+            --accent-green-glow: rgba(11, 138, 74, 0.1);
+            --accent-gradient: linear-gradient(#0b8a4a, #0b8a4a);
+            --nav-bg: rgba(255, 255, 255, 0.72);
+            --font-heading: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+            --radius-sm: 12px;
+            --radius-md: 18px;
+            --radius-lg: 28px;
+
+            --ink: #1d1d1f;
+            --ink-hover: #424245;
+            --on-ink: #ffffff;
+            --accent: #0b8a4a;
+            --accent-soft: #e3f5ea;
+            --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.04), 0 18px 40px -18px rgba(0, 0, 0, 0.18);
+        }
+
+        html[data-style="showcase"][data-theme="dark"] {
+            color-scheme: dark;
+            --bg-primary: #000000;
+            --bg-secondary: #1c1c1e;
+            --bg-card: #161617;
+            --bg-card-hover: #161617;
+            --surface-soft: #232326;
+            --text-main: #f5f5f7;
+            --text-sec: #a1a1a6;
+            --text-muted: #86868b;
+            --border-subtle: #2a2a2d;
+            --border-active: #3a3a3d;
+            --accent-green: #34c77b;
+            --accent-green-glow: rgba(52, 199, 123, 0.14);
+            --accent-gradient: linear-gradient(#34c77b, #34c77b);
+            --nav-bg: rgba(0, 0, 0, 0.72);
+            --ink: #f5f5f7;
+            --ink-hover: #d2d2d7;
+            --on-ink: #000000;
+            --accent: #34c77b;
+            --accent-soft: rgba(52, 199, 123, 0.18);
+            --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+        }
+
+        html[data-style="showcase"] body {
+            letter-spacing: -0.01em;
+        }
+
+        html[data-style="showcase"] ::selection {
+            background: var(--accent-soft);
+            color: var(--ink);
+        }
+
+        html[data-style="showcase"] .ambient-bg {
+            display: none;
+        }
+
+        html[data-style="showcase"] h1,
+        html[data-style="showcase"] h2,
+        html[data-style="showcase"] h3,
+        html[data-style="showcase"] h4,
+        html[data-style="showcase"] h5 {
+            letter-spacing: -0.028em;
+        }
+
+        html[data-style="showcase"] :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+        }
+
+        /* Nav */
+        html[data-style="showcase"] nav {
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+        }
+
+        html[data-style="showcase"] .brand-logo {
+            font-weight: 600;
+            font-size: 1.15rem;
+        }
+
+        html[data-style="showcase"] .brand-logo .dot {
+            background: var(--accent);
+            box-shadow: none;
+        }
+
+        html[data-style="showcase"] .nav-link {
+            font-size: 0.85rem;
+            color: var(--text-main);
+            opacity: 0.8;
+        }
+
+        html[data-style="showcase"] .nav-link:hover {
+            opacity: 1;
+        }
+
+        html[data-style="showcase"] .btn-shine {
+            background: var(--ink);
+            color: var(--on-ink);
+            border: 1px solid var(--ink);
+            border-radius: 980px;
+            box-shadow: none;
+            text-shadow: none;
+            font-weight: 500;
+            letter-spacing: 0;
+        }
+
+        html[data-style="showcase"] .btn-shine::before {
+            display: none;
+        }
+
+        html[data-style="showcase"] .btn-shine:hover {
+            background: var(--ink-hover);
+            border-color: var(--ink-hover);
+            color: var(--on-ink);
+            box-shadow: none;
+            transform: scale(1.02);
+        }
+
+        html[data-style="showcase"] .theme-toggle {
+            background: transparent;
+            border-color: var(--border-active);
+            color: var(--text-main);
+        }
+
+        html[data-style="showcase"] .theme-toggle:hover {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border-color: var(--border-active);
+        }
+
+        /* Hero: centred, with a stats strip underneath */
+        html[data-style="showcase"] .hero {
+            grid-template-columns: minmax(0, 1fr);
+            min-height: auto;
+            text-align: center;
+            padding-top: 150px;
+            padding-bottom: 2rem;
+            gap: 3.5rem;
+        }
+
+        html[data-style="showcase"] .hero-left {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        html[data-style="showcase"] .badge {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--accent);
+            font-size: 0.95rem;
+            margin-bottom: 16px;
+        }
+
+        html[data-style="showcase"] .hero-title {
+            font-size: clamp(2.6rem, 6vw, 4.75rem);
+            letter-spacing: -0.04em;
+            max-width: 980px;
+            text-wrap: balance;
+        }
+
+        html[data-style="showcase"] .hero-subtitle {
+            font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+            line-height: 1.55;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            text-wrap: balance;
+        }
+
+        html[data-style="showcase"] .social-btn {
+            border-radius: 50%;
+            background: var(--bg-card);
+            border-color: transparent;
+            color: var(--text-main);
+        }
+
+        html[data-style="showcase"] .social-btn:hover {
+            background: var(--bg-card);
+            border-color: transparent;
+            color: var(--accent);
+            box-shadow: var(--shadow-soft);
+        }
+
+        html[data-style="showcase"] .hero-right {
+            background: none;
+            border: none;
+            padding: 0;
+            gap: 1.5rem;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        html[data-style="showcase"] .hero-right:hover {
+            box-shadow: none;
+        }
+
+        html[data-style="showcase"] .hero-stats {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        html[data-style="showcase"] .stat-item {
+            background: var(--bg-card);
+            border: none;
+            border-radius: var(--radius-lg);
+            padding: 2rem 1.25rem;
+        }
+
+        html[data-style="showcase"] .stat-item:hover {
+            background: var(--bg-card);
+            box-shadow: var(--shadow-soft);
+            transform: translateY(-2px);
+        }
+
+        html[data-style="showcase"] .stat-item h4 {
+            font-size: clamp(2.2rem, 4vw, 3rem);
+        }
+
+        html[data-style="showcase"] .stat-item h4 span {
+            background: none;
+            -webkit-text-fill-color: var(--accent);
+            color: var(--accent);
+        }
+
+        html[data-style="showcase"] .stat-item p {
+            letter-spacing: 0.08em;
+            color: var(--text-sec);
+        }
+
+        html[data-style="showcase"] .hero-tagline {
+            border-top: none;
+            padding-top: 0;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-sec);
+        }
+
+        html[data-style="showcase"] .brand-section {
+            background: none;
+            border: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        /* Section headers: centred and large */
+        html[data-style="showcase"] #journey .section-header,
+        html[data-style="showcase"] #infrastructure .section-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        html[data-style="showcase"] #infrastructure .section-header .hero-subtitle {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        html[data-style="showcase"] .section-tag {
+            color: var(--accent);
+            letter-spacing: 0.08em;
+            font-size: 0.8rem;
+        }
+
+        html[data-style="showcase"] .section-title {
+            letter-spacing: -0.035em;
+            text-wrap: balance;
+        }
+
+        /* Experience: big tiles, no timeline rail */
+        html[data-style="showcase"] #journey .timeline {
+            padding-left: 0;
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        html[data-style="showcase"] #journey .timeline::before,
+        html[data-style="showcase"] #journey .tl-dot {
+            display: none;
+        }
+
+        html[data-style="showcase"] #journey .tl-item {
+            margin-bottom: 0;
+        }
+
+        html[data-style="showcase"] .exp-card,
+        html[data-style="showcase"] .info-card,
+        html[data-style="showcase"] .skill-card {
+            background: var(--bg-card);
+            border: 1px solid transparent;
+            border-radius: var(--radius-lg);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            transition: box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        html[data-style="showcase"] .exp-card {
+            padding: 2.5rem;
+        }
+
+        html[data-style="showcase"] .skill-card {
+            padding: 2rem;
+        }
+
+        html[data-style="showcase"] .exp-card:hover,
+        html[data-style="showcase"] .info-card:hover,
+        html[data-style="showcase"] .skill-card:hover {
+            background: var(--bg-card);
+            border-color: transparent;
+            box-shadow: var(--shadow-soft);
+            transform: translateY(-2px);
+        }
+
+        html[data-style="showcase"] .exp-company-info h3 {
+            font-size: 1.6rem;
+        }
+
+        html[data-style="showcase"] .exp-meta {
+            color: var(--text-sec);
+            font-family: inherit;
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 0;
+        }
+
+        html[data-style="showcase"] .exp-content h4 {
+            color: var(--accent);
+            letter-spacing: 0.06em;
+        }
+
+        html[data-style="showcase"] .exp-list li {
+            font-size: 1rem;
+        }
+
+        html[data-style="showcase"] .exp-list li::before {
+            color: var(--accent);
+        }
+
+        html[data-style="showcase"] .skill-card i {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            background: var(--surface-soft);
+            border-radius: 14px;
+            font-size: 1.1rem;
+        }
+
+        html[data-style="showcase"] .skill-card h3 {
+            font-size: 1.15rem;
+        }
+
+        /* Education timeline stays (inside a tile) but in neutral tones */
+        html[data-style="showcase"] .education-timeline .tl-item:not(:last-child)::before {
+            background: var(--border-active);
+            opacity: 1;
+        }
+
+        html[data-style="showcase"] .tl-dot {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--bg-card);
+            background: var(--bg-card);
+        }
+
+        html[data-style="showcase"] .tl-item:hover .tl-dot {
+            background: var(--accent);
+            box-shadow: 0 0 0 4px var(--bg-card);
+        }
+
+        html[data-style="showcase"] .edu-date {
+            color: var(--text-sec);
+            font-family: inherit;
+        }
+
+        html[data-style="showcase"] .credential-item,
+        html[data-style="showcase"] .award-item {
+            background: var(--surface-soft);
+            border-color: transparent;
+            border-radius: var(--radius-sm);
+        }
+
+        html[data-style="showcase"] .award-item {
+            background: var(--bg-card);
+        }
+
+        html[data-style="showcase"] a.credential-item:hover,
+        html[data-style="showcase"] a.award-item:hover {
+            border-color: transparent;
+            box-shadow: var(--shadow-soft);
+        }
+
+        html[data-style="showcase"] .credential-item > i {
+            background: var(--accent-soft);
+            color: var(--accent);
+            border-radius: 10px;
+        }
+
+        html[data-style="showcase"] .award-item i {
+            color: var(--accent);
+        }
+
+        html[data-style="showcase"] .footer {
+            border-top-color: var(--border-subtle);
+        }
+
+        @media (max-width: 768px) {
+            html[data-style="showcase"] .hero {
+                padding-top: 110px;
+                gap: 2rem;
+            }
+
+            html[data-style="showcase"] .hero-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            html[data-style="showcase"] .stat-item {
+                padding: 1.4rem 1rem;
+            }
+
+            html[data-style="showcase"] .exp-card,
+            html[data-style="showcase"] .skill-card {
+                padding: 1.5rem;
+            }
+
+            html[data-style="showcase"] .exp-company-info h3 {
+                font-size: 1.3rem;
+            }
+
+            html[data-style="showcase"] .exp-list li {
+                font-size: 0.93rem;
+            }
+
+            html[data-style="minimal"] .btn-shine,
+            html[data-style="showcase"] .btn-shine {
+                padding: 0;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
             *, *::before, *::after {
@@ -1269,8 +2222,54 @@
             <button class="btn-shine" id="download-pdf" type="button" title="Download résumé as PDF">
                 <i class="fa-solid fa-file-arrow-down"></i><span class="pdf-label">Resume PDF</span>
             </button>
-            <button class="theme-toggle" id="theme-toggle" type="button" title="Switch to light mode"
-                aria-label="Switch to light mode" aria-pressed="false"><i class="fa-regular fa-sun"></i></button>
+            <div class="theme-picker" id="theme-picker">
+                <button class="theme-toggle theme-trigger" id="theme-trigger" type="button" aria-haspopup="menu"
+                    aria-expanded="false" aria-controls="theme-menu" title="Change theme" aria-label="Change theme">
+                    <i class="fa-solid fa-wand-magic-sparkles" data-role="style-icon" aria-hidden="true"></i>
+                    <i class="fa-regular fa-moon theme-trigger-mode" data-role="mode-icon" aria-hidden="true"></i>
+                </button>
+                <div class="theme-menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
+                    <div class="theme-row">
+                        <button class="theme-option" type="button" role="menuitemradio" data-style="classic"
+                            aria-checked="false"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                            Classic</button>
+                        <div class="theme-mode" role="group" aria-label="Classic variant">
+                            <button class="theme-mode-btn" type="button" role="menuitemradio" data-style="classic"
+                                data-mode="light" aria-checked="false" aria-label="Classic Light"
+                                title="Classic · Light"><i class="fa-regular fa-sun" aria-hidden="true"></i></button>
+                            <button class="theme-mode-btn" type="button" role="menuitemradio" data-style="classic"
+                                data-mode="dark" aria-checked="false" aria-label="Classic Dark"
+                                title="Classic · Dark"><i class="fa-regular fa-moon" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div class="theme-row">
+                        <button class="theme-option" type="button" role="menuitemradio" data-style="minimal"
+                            aria-checked="false"><i class="fa-solid fa-feather" aria-hidden="true"></i>
+                            Minimal</button>
+                        <div class="theme-mode" role="group" aria-label="Minimal variant">
+                            <button class="theme-mode-btn" type="button" role="menuitemradio" data-style="minimal"
+                                data-mode="light" aria-checked="false" aria-label="Minimal Light"
+                                title="Minimal · Light"><i class="fa-regular fa-sun" aria-hidden="true"></i></button>
+                            <button class="theme-mode-btn" type="button" role="menuitemradio" data-style="minimal"
+                                data-mode="dark" aria-checked="false" aria-label="Minimal Dark"
+                                title="Minimal · Dark"><i class="fa-regular fa-moon" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div class="theme-row">
+                        <button class="theme-option" type="button" role="menuitemradio" data-style="showcase"
+                            aria-checked="false"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                            Showcase</button>
+                        <div class="theme-mode" role="group" aria-label="Showcase variant">
+                            <button class="theme-mode-btn" type="button" role="menuitemradio" data-style="showcase"
+                                data-mode="light" aria-checked="false" aria-label="Showcase Light"
+                                title="Showcase · Light"><i class="fa-regular fa-sun" aria-hidden="true"></i></button>
+                            <button class="theme-mode-btn" type="button" role="menuitemradio" data-style="showcase"
+                                data-mode="dark" aria-checked="false" aria-label="Showcase Dark"
+                                title="Showcase · Dark"><i class="fa-regular fa-moon" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </nav>
 
@@ -1684,25 +2683,82 @@
             }, 30);
         }
 
-        // Full light/dark theme with system preference and persistence.
-        const themeBtn = document.getElementById('theme-toggle');
-        const themeIcon = themeBtn.querySelector('i');
+        // Theme picker: three styles (Classic / Minimal / Showcase), each with a light & dark variant.
+        // data-style holds the style, data-theme holds light/dark (the original Classic CSS keys off it).
+        const THEME_STYLES = {
+            classic: { label: 'Classic', icon: 'fa-solid fa-wand-magic-sparkles', meta: { light: '#f5f7f6', dark: '#0a0c10' } },
+            minimal: { label: 'Minimal', icon: 'fa-solid fa-feather', meta: { light: '#fafafa', dark: '#09090b' } },
+            showcase: { label: 'Showcase', icon: 'fa-solid fa-table-cells-large', meta: { light: '#ffffff', dark: '#000000' } }
+        };
+        const themePicker = document.getElementById('theme-picker');
+        const themeTrigger = document.getElementById('theme-trigger');
+        const themeMenu = document.getElementById('theme-menu');
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
 
-        function applyTheme(theme) {
-            const isLight = theme === 'light';
-            document.documentElement.dataset.theme = theme;
-            themeIcon.className = isLight ? 'fa-regular fa-moon' : 'fa-regular fa-sun';
-            themeBtn.title = isLight ? 'Switch to dark mode' : 'Switch to light mode';
-            themeBtn.setAttribute('aria-label', themeBtn.title);
-            themeBtn.setAttribute('aria-pressed', String(isLight));
+        function applyTheme(style, mode, persist = false) {
+            const root = document.documentElement;
+            const def = THEME_STYLES[style] || THEME_STYLES.classic;
+            root.dataset.style = style;
+            root.dataset.theme = mode;
+            themeTrigger.querySelector('[data-role="style-icon"]').className = def.icon;
+            themeTrigger.querySelector('[data-role="mode-icon"]').className =
+                (mode === 'dark' ? 'fa-regular fa-moon' : 'fa-regular fa-sun') + ' theme-trigger-mode';
+            themeTrigger.setAttribute('aria-label', `Theme: ${def.label} (${mode}). Change theme`);
+            themeMenu.querySelectorAll('.theme-option').forEach(btn =>
+                btn.setAttribute('aria-checked', String(btn.dataset.style === style)));
+            themeMenu.querySelectorAll('.theme-mode-btn').forEach(btn =>
+                btn.setAttribute('aria-checked', String(btn.dataset.style === style && btn.dataset.mode === mode)));
+            if (themeMeta) themeMeta.setAttribute('content', def.meta[mode]);
+            if (persist) {
+                try {
+                    localStorage.setItem('bharath-style', style);
+                    localStorage.setItem('bharath-theme', mode);
+                } catch (_) { /* storage unavailable */ }
+            }
         }
 
-        applyTheme(document.documentElement.dataset.theme || 'dark');
+        function setMenuOpen(open) {
+            themeMenu.hidden = !open;
+            themeTrigger.setAttribute('aria-expanded', String(open));
+            if (open) {
+                (themeMenu.querySelector('.theme-mode-btn[aria-checked="true"]') ||
+                    themeMenu.querySelector('.theme-option')).focus();
+            }
+        }
 
-        themeBtn.addEventListener('click', () => {
-            const nextTheme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-            applyTheme(nextTheme);
-            try { localStorage.setItem('bharath-theme', nextTheme); } catch (_) { /* storage unavailable */ }
+        applyTheme(document.documentElement.dataset.style || 'showcase', document.documentElement.dataset.theme || 'light');
+
+        themeTrigger.addEventListener('click', () => setMenuOpen(themeMenu.hidden));
+
+        themeMenu.addEventListener('click', (e) => {
+            const modeBtn = e.target.closest('.theme-mode-btn');
+            const option = e.target.closest('.theme-option');
+            if (modeBtn) {
+                applyTheme(modeBtn.dataset.style, modeBtn.dataset.mode, true);
+            } else if (option) {
+                applyTheme(option.dataset.style, document.documentElement.dataset.theme, true);
+                setMenuOpen(false);
+            }
+        });
+
+        themeMenu.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            const items = [...themeMenu.querySelectorAll('.theme-option, .theme-mode-btn')];
+            const idx = items.indexOf(document.activeElement);
+            const next = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx - 1 + items.length) % items.length;
+            items[next].focus();
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+            if (!themeMenu.hidden && !themePicker.contains(e.target)) setMenuOpen(false);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !themeMenu.hidden) {
+                setMenuOpen(false);
+                themeTrigger.focus();
+            }
         });
 
         // Generate a clean, selectable-text résumé PDF in the browser.
@@ -1724,7 +2780,41 @@
                 const pageHeight = doc.internal.pageSize.getHeight();
                 const margin = 17;
                 const contentWidth = pageWidth - (margin * 2);
-                let y = 54;
+                // The PDF follows the selected style (Classic / Minimal / Showcase). It always uses that
+                // style's light palette: résumés are printed and parsed, so a white page is the right call.
+                const pdfStyle = ['classic', 'minimal', 'showcase'].includes(document.documentElement.dataset.style)
+                    ? document.documentElement.dataset.style : 'classic';
+                const PDF_PALETTES = {
+                    classic: {
+                        ink: [24, 36, 30], body: [35, 48, 41], muted: [70, 86, 77], accent: [0, 143, 59],
+                        accentText: [0, 126, 52], tile: [246, 248, 247], sectionBg: [238, 247, 242],
+                        sectionText: [8, 87, 47], headerBg: [8, 44, 34], headerStripe: [0, 177, 76],
+                        rule: [215, 224, 219], footer: [100, 112, 105]
+                    },
+                    minimal: {
+                        ink: [24, 24, 27], body: [63, 63, 70], muted: [113, 113, 122], accent: [22, 163, 74],
+                        accentText: [82, 82, 91], tile: [255, 255, 255], rule: [228, 228, 231], footer: [113, 113, 122]
+                    },
+                    showcase: {
+                        ink: [29, 29, 31], body: [66, 66, 69], muted: [110, 110, 115], accent: [11, 138, 74],
+                        accentText: [11, 138, 74], tile: [245, 245, 247], rule: [232, 232, 237], footer: [134, 134, 139]
+                    }
+                };
+                const P = PDF_PALETTES[pdfStyle];
+                const fill = (c) => doc.setFillColor(c[0], c[1], c[2]);
+                const ink = (c) => doc.setTextColor(c[0], c[1], c[2]);
+                const stroke = (c) => doc.setDrawColor(c[0], c[1], c[2]);
+
+                // Where body content starts below the full and compact (page 2+) headers
+                const LAYOUT = {
+                    classic: { first: 54, next: 29 },
+                    minimal: { first: 56, next: 27 },
+                    showcase: { first: 56, next: 27 }
+                }[pdfStyle];
+                let y = LAYOUT.first;
+
+                const CONTACT_1 = 'Hyderabad, India  |  +91 70449 70559  |  muppanenibharath571@gmail.com';
+                const CONTACT_2 = 'linkedin.com/in/bharathmuppaneni  |  github.com/BharathMuppaneni571';
 
                 doc.setProperties({
                     title: 'Bharath Muppaneni - SAP BTP Architect',
@@ -1733,62 +2823,157 @@
                     keywords: 'SAP BTP, Fiori, UI5, MDK, CAP, UX'
                 });
 
-                const addHeader = (compact = false) => {
-                    const headerHeight = compact ? 20 : 44;
-                    doc.setFillColor(8, 44, 34);
-                    doc.rect(0, 0, pageWidth, headerHeight, 'F');
-                    doc.setFillColor(0, 177, 76);
-                    doc.rect(0, headerHeight - 2, pageWidth, 2, 'F');
-                    doc.setTextColor(255, 255, 255);
-                    doc.setFont('helvetica', 'bold');
-                    if (compact) {
-                        doc.setFontSize(13);
-                        doc.text('BHARATH MUPPANENI', margin, 9);
+                // ---------- Header (full on page 1, compact on later pages) ----------
+                const HEADERS = {
+                    // Dark green band with a bright stripe (the original design)
+                    classic(compact) {
+                        const h = compact ? 20 : 44;
+                        fill(P.headerBg);
+                        doc.rect(0, 0, pageWidth, h, 'F');
+                        fill(P.headerStripe);
+                        doc.rect(0, h - 2, pageWidth, 2, 'F');
+                        doc.setTextColor(255, 255, 255);
+                        doc.setFont('helvetica', 'bold');
+                        if (compact) {
+                            doc.setFontSize(13);
+                            doc.text('BHARATH MUPPANENI', margin, 9);
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(9.5);
+                            doc.text('SAP BTP Architect | UI/UX', margin, 14.5);
+                            doc.text('muppanenibharath571@gmail.com', pageWidth - margin, 11.5, { align: 'right' });
+                        } else {
+                            doc.setFontSize(24);
+                            doc.text('BHARATH MUPPANENI', margin, 16);
+                            doc.setFontSize(11.5);
+                            doc.setFont('helvetica', 'normal');
+                            doc.text('SAP BTP ARCHITECT  |  UI/UX SPECIALIST', margin, 24.5);
+                            doc.setFontSize(9.2);
+                            doc.text(CONTACT_1, margin, 33);
+                            doc.text(CONTACT_2, margin, 38.5);
+                        }
+                    },
+                    // White page, ink name, serif-italic role line, hairline rule
+                    minimal(compact) {
+                        if (compact) {
+                            ink(P.ink);
+                            doc.setFont('helvetica', 'bold');
+                            doc.setFontSize(11);
+                            doc.text('Bharath Muppaneni', margin, 13);
+                            ink(P.muted);
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(9);
+                            doc.text('muppanenibharath571@gmail.com', pageWidth - margin, 13, { align: 'right' });
+                            stroke(P.rule);
+                            doc.setLineWidth(0.3);
+                            doc.line(margin, 17, pageWidth - margin, 17);
+                            return;
+                        }
+                        ink(P.ink);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(25);
+                        doc.text('Bharath Muppaneni', margin, 20);
+                        ink(P.accentText);
+                        doc.setFont('times', 'italic');
+                        doc.setFontSize(13.5);
+                        doc.text('SAP BTP Architect & UI/UX Specialist', margin, 27.5);
+                        ink(P.muted);
                         doc.setFont('helvetica', 'normal');
-                        doc.setFontSize(9.5);
-                        doc.text('SAP BTP Architect | UI/UX', margin, 14.5);
-                        doc.text('muppanenibharath571@gmail.com', pageWidth - margin, 11.5, { align: 'right' });
-                    } else {
-                        doc.setFontSize(24);
-                        doc.text('BHARATH MUPPANENI', margin, 16);
-                        doc.setFontSize(11.5);
+                        doc.setFontSize(8.8);
+                        doc.text(CONTACT_1, margin, 35);
+                        doc.text(CONTACT_2, margin, 39.5);
+                        stroke(P.rule);
+                        doc.setLineWidth(0.3);
+                        doc.line(margin, 45, pageWidth - margin, 45);
+                        fill(P.accent);
+                        doc.rect(margin, 44.4, 14, 1.2, 'F');
+                    },
+                    // Centred product-page header with a green role line
+                    showcase(compact) {
+                        if (compact) {
+                            ink(P.ink);
+                            doc.setFont('helvetica', 'bold');
+                            doc.setFontSize(11);
+                            doc.text('Bharath Muppaneni', pageWidth / 2, 13, { align: 'center' });
+                            stroke(P.rule);
+                            doc.setLineWidth(0.3);
+                            doc.line(margin, 17, pageWidth - margin, 17);
+                            return;
+                        }
+                        ink(P.accent);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(10);
+                        doc.text('SAP BTP ARCHITECT  ·  UI/UX SPECIALIST', pageWidth / 2, 15, { align: 'center' });
+                        ink(P.ink);
+                        doc.setFontSize(28);
+                        doc.text('Bharath Muppaneni', pageWidth / 2, 27, { align: 'center' });
+                        ink(P.muted);
                         doc.setFont('helvetica', 'normal');
-                        doc.text('SAP BTP ARCHITECT  |  UI/UX SPECIALIST', margin, 24.5);
-                        doc.setFontSize(9.2);
-                        doc.text('Hyderabad, India  |  +91 70449 70559  |  muppanenibharath571@gmail.com', margin, 33);
-                        doc.text('linkedin.com/in/bharathmuppaneni  |  github.com/BharathMuppaneni571', margin, 38.5);
+                        doc.setFontSize(8.8);
+                        doc.text(CONTACT_1, pageWidth / 2, 35, { align: 'center' });
+                        doc.text(CONTACT_2, pageWidth / 2, 40, { align: 'center' });
+                        stroke(P.rule);
+                        doc.setLineWidth(0.3);
+                        doc.line(margin, 46, pageWidth - margin, 46);
                     }
-                    doc.setTextColor(24, 36, 30);
+                };
+                const addHeader = (compact = false) => {
+                    HEADERS[pdfStyle](compact);
+                    ink(P.ink);
                 };
 
                 const newPage = () => {
                     doc.addPage();
                     addHeader(true);
-                    y = 29;
+                    y = LAYOUT.next;
                 };
 
                 const ensureSpace = (needed) => {
                     if (y + needed > pageHeight - 17) newPage();
                 };
 
+                // ---------- Section titles ----------
                 const addSection = (title) => {
                     ensureSpace(16);
-                    doc.setFillColor(238, 247, 242);
-                    doc.roundedRect(margin, y, contentWidth, 10, 1.5, 1.5, 'F');
-                    doc.setFillColor(0, 143, 59);
-                    doc.rect(margin, y, 2.5, 10, 'F');
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(12.5);
-                    doc.setTextColor(8, 87, 47);
-                    doc.text(title.toUpperCase(), margin + 7, y + 6.8);
-                    doc.setTextColor(24, 36, 30);
-                    y += 15;
+                    if (pdfStyle === 'classic') {
+                        fill(P.sectionBg);
+                        doc.roundedRect(margin, y, contentWidth, 10, 1.5, 1.5, 'F');
+                        fill(P.accent);
+                        doc.rect(margin, y, 2.5, 10, 'F');
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(12.5);
+                        ink(P.sectionText);
+                        doc.text(title.toUpperCase(), margin + 7, y + 6.8);
+                        y += 15;
+                    } else if (pdfStyle === 'minimal') {
+                        // small green square + spaced uppercase label + hairline
+                        fill(P.accent);
+                        doc.rect(margin, y + 2.2, 1.8, 1.8, 'F');
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(9.5);
+                        doc.setCharSpace(0.6);
+                        ink(P.ink);
+                        doc.text(title.toUpperCase(), margin + 4.5, y + 4);
+                        doc.setCharSpace(0);
+                        stroke(P.rule);
+                        doc.setLineWidth(0.3);
+                        doc.line(margin, y + 7, pageWidth - margin, y + 7);
+                        y += 13;
+                    } else {
+                        // large bold heading, no box
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(15);
+                        ink(P.ink);
+                        doc.text(title, margin, y + 6);
+                        y += 13;
+                    }
+                    ink(P.ink);
                 };
 
                 const addParagraph = (text) => {
                     doc.setFont('helvetica', 'normal');
                     doc.setFontSize(10.3);
                     doc.setLineHeightFactor(1.45);
+                    ink(P.body);
                     const lines = doc.splitTextToSize(text, contentWidth);
                     ensureSpace(lines.length * 5.2 + 2);
                     doc.text(lines, margin, y);
@@ -1802,38 +2987,64 @@
                     items.forEach((item) => {
                         const lines = doc.splitTextToSize(item, contentWidth - 9);
                         ensureSpace(lines.length * 5 + 2.2);
-                        doc.setFillColor(0, 143, 59);
-                        doc.circle(margin + 1.8, y - 1.1, 0.8, 'F');
-                        doc.setTextColor(35, 48, 41);
+                        fill(P.accent);
+                        if (pdfStyle === 'minimal') {
+                            doc.rect(margin + 1, y - 1.5, 1.6, 0.5, 'F');   // short dash
+                        } else {
+                            doc.circle(margin + 1.8, y - 1.1, 0.8, 'F');
+                        }
+                        ink(P.body);
                         doc.text(lines, margin + 6, y);
                         y += lines.length * 5 + 2.2;
                     });
                     y += 2;
                 };
 
+                // ---------- Experience entries ----------
                 const addRole = (company, title, dates, items) => {
                     doc.setFont('helvetica', 'normal');
                     doc.setFontSize(10.1);
                     const estimatedHeight = 18 + items.reduce((height, item) =>
                         height + (doc.splitTextToSize(item, contentWidth - 9).length * 5) + 2.2, 0);
                     ensureSpace(estimatedHeight);
-                    doc.setFillColor(246, 248, 247);
-                    doc.roundedRect(margin, y, contentWidth, 14, 2, 2, 'F');
-                    doc.setFillColor(0, 143, 59);
-                    doc.rect(margin, y, 2.5, 14, 'F');
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(11.5);
-                    doc.setTextColor(20, 33, 26);
-                    doc.text(company, margin + 7, y + 5.5);
-                    doc.setFont('helvetica', 'normal');
-                    doc.setFontSize(9.2);
-                    doc.setTextColor(70, 86, 77);
-                    doc.text(dates, pageWidth - margin - 5, y + 5.5, { align: 'right' });
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(9.6);
-                    doc.setTextColor(0, 126, 52);
-                    doc.text(title, margin + 7, y + 11);
-                    y += 19;
+
+                    if (pdfStyle === 'minimal') {
+                        // no box: company + dates on one line, role underneath in muted text
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(11.5);
+                        ink(P.ink);
+                        doc.text(company, margin, y + 4);
+                        doc.setFont('courier', 'normal');
+                        doc.setFontSize(8.8);
+                        ink(P.muted);
+                        doc.text(dates, pageWidth - margin, y + 4, { align: 'right' });
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(9.6);
+                        doc.text(title, margin, y + 9.5);
+                        y += 15;
+                    } else {
+                        const radius = pdfStyle === 'showcase' ? 3.5 : 2;
+                        fill(P.tile);
+                        doc.roundedRect(margin, y, contentWidth, 14, radius, radius, 'F');
+                        const textX = pdfStyle === 'classic' ? margin + 7 : margin + 5;
+                        if (pdfStyle === 'classic') {
+                            fill(P.accent);
+                            doc.rect(margin, y, 2.5, 14, 'F');
+                        }
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(11.5);
+                        ink(P.ink);
+                        doc.text(company, textX, y + 5.5);
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(9.2);
+                        ink(P.muted);
+                        doc.text(dates, pageWidth - margin - 5, y + 5.5, { align: 'right' });
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(9.6);
+                        ink(P.accentText);
+                        doc.text(title, textX, y + 11);
+                        y += 19;
+                    }
                     addBullets(items);
                 };
 
@@ -1893,13 +3104,19 @@
                 const totalPages = doc.getNumberOfPages();
                 for (let page = 1; page <= totalPages; page += 1) {
                     doc.setPage(page);
-                    doc.setDrawColor(215, 224, 219);
-                    doc.line(margin, pageHeight - 10, pageWidth - margin, pageHeight - 10);
                     doc.setFont('helvetica', 'normal');
                     doc.setFontSize(8.2);
-                    doc.setTextColor(100, 112, 105);
-                    doc.text('Bharath Muppaneni | Professional Resume', margin, pageHeight - 6);
-                    doc.text(`${page} / ${totalPages}`, pageWidth - margin, pageHeight - 6, { align: 'right' });
+                    ink(P.footer);
+                    if (pdfStyle === 'showcase') {
+                        // centred, no rule
+                        doc.text(`Bharath Muppaneni  ·  ${page} of ${totalPages}`, pageWidth / 2, pageHeight - 7, { align: 'center' });
+                    } else {
+                        stroke(P.rule);
+                        doc.setLineWidth(pdfStyle === 'minimal' ? 0.3 : 0.2);
+                        doc.line(margin, pageHeight - 10, pageWidth - margin, pageHeight - 10);
+                        doc.text('Bharath Muppaneni | Professional Resume', margin, pageHeight - 6);
+                        doc.text(`${page} / ${totalPages}`, pageWidth - margin, pageHeight - 6, { align: 'right' });
+                    }
                 }
 
                 doc.save('Bharath-Muppaneni-Resume.pdf');
@@ -1917,7 +3134,7 @@
             } else {
                 navbar.classList.remove('scrolled');
             }
-        });
+        }, { passive: true });
 
         // Scroll reveal
         const observer = new IntersectionObserver((entries) => {
